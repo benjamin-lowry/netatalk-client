@@ -72,6 +72,7 @@ struct afp_server *afp_server_full_connect(void *priv,
     char signature[AFP_SIGNATURE_LEN];
     unsigned char versions[SERVER_MAX_VERSIONS];
     unsigned int uams;
+    unsigned short flags;
     char machine_type[AFP_MACHINETYPE_LEN];
     char server_name[AFP_SERVER_NAME_LEN];
     char server_name_utf8[AFP_SERVER_NAME_UTF8_LEN];
@@ -107,6 +108,7 @@ struct afp_server *afp_server_full_connect(void *priv,
     memcpy(icon, &tmpserver->icon, AFP_SERVER_ICON_LEN);
     memcpy(&versions, &tmpserver->versions, SERVER_MAX_VERSIONS);
     uams = tmpserver->supported_uams;
+    flags = tmpserver->flags;
     memcpy(signature, &tmpserver->signature, AFP_SIGNATURE_LEN);
     memcpy(machine_type, &tmpserver->machine_type, AFP_MACHINETYPE_LEN);
     memcpy(server_name, &tmpserver->server_name, AFP_SERVER_NAME_LEN);
@@ -144,6 +146,7 @@ struct afp_server *afp_server_full_connect(void *priv,
     }
 
     s->supported_uams = uams;
+    s->flags = flags;
     memcpy(s->signature, signature, AFP_SIGNATURE_LEN);
     memcpy(s->server_name, server_name, AFP_SERVER_NAME_LEN);
     memcpy(s->server_name_utf8, server_name_utf8,
