@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "afp_protocol.h"
+#include "codepage.h"
 #include "mac_roman.h"
 #include "unicode.h"
 #include "utils.h"
@@ -192,8 +193,32 @@ static int utf8_decodes_whole(const char *src, int src_len)
     return 1;
 }
 
+static afp_longname_converter longname_to_utf8;
+static afp_longname_converter longname_from_utf8;
+
+/*!
+ * @brief Set the encoding of kFPLongName names
+ *
+ * Sets the converters used for encoding and decoding kFPLongName names to and
+ * from UTF-8. The converters apply to every server of the process and must be
+ * set before opening a connection. Passing NULL for both restores the default
+ * encoding, Mac OS Roman.
+ *
+ * @param[in] to_utf8    the encoding to precomposed UTF-8, or NULL
+ * @param[in] from_utf8  UTF-8 to the encoding, or NULL
+ */
+void afp_set_longname_encoding(afp_longname_converter to_utf8,
+                               afp_longname_converter from_utf8)
+{
+    longname_to_utf8 = to_utf8;
+    longname_from_utf8 = from_utf8;
+}
+
 /*!
  * @brief Convert a Mac Roman string to UTF-8
+ *
+ * or a string in whatever encoding was set by calling
+ * afp_set_longname_encoding().
  *
  * @param[in]  src       Mac Roman string
  * @param[in]  src_len   bytes of src to convert, 255 at most
@@ -209,6 +234,11 @@ int convert_mac_roman_to_utf8(const char *src, int src_len,
 
     if (!src || !dest || src_len <= 0 || dest_len <= 0) {
         return -1;
+    }
+
+    if (longname_to_utf8) {
+        return longname_to_utf8(src, (int) strnlen(src, (size_t) src_len),
+                                dest, dest_len);
     }
 
     for (int i = 0; i < src_len && src[i] != '\0'; i++) {
@@ -315,6 +345,15 @@ static int convert_utf8_to_mac_roman(const char *src, int src_len,
 
     if (!src || !dest || src_len <= 0 || dest_len <= 0) {
         return -1;
+    }
+
+    if (longname_from_utf8) {
+        if (longname_from_utf8(src, src_len, dest, dest_len) != 0) {
+            dest[0] = '\0';
+            return -1;
+        }
+
+        return 0;
     }
 
     chars = ucs2_buffer_get(&ucs2, (size_t)src_len + 1U);
