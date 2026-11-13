@@ -354,7 +354,9 @@ int parse_reply_block(struct afp_server *server, const char *buf,
             return -1;
         }
 
-        if ((bitmap & kFPAccessRightsBit) && skip_bytes(&p2, end, 4) < 0) {
+        if ((bitmap & kFPAccessRightsBit)
+                && parse_u32(&p2, end, kFPAccessRightsBit,
+                             &e->unixprivs.ua_permissions, &e->valid) < 0) {
             return -1;
         }
     } else {

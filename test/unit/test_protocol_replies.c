@@ -106,6 +106,15 @@ int main(int argc, char **argv)
                             0, kFPModDateBit, 0, &file_info, NULL, 0) == 0);
     CHECK((file_info.valid & kFPModDateBit)
           && file_info.mod_ns == INT64_C(1700000000) * AFP_NS_PER_SEC);
+    /* Test directory access rights for servers with non-UNIX permissions.
+	 * This test uses the access rights bits for a Drop Box we are allowed to
+	 * write into but not read from, as sent by the Mac OS 9 AFP server. */
+    wire32 = htonl(UINT32_C(0x04000407));
+    CHECK(parse_reply_block(&server, (const char *)&wire32, sizeof(wire32),
+                            0x80, 0, kFPAccessRightsBit, &file_info, NULL,
+                            0) == 0);
+    CHECK((file_info.valid & kFPAccessRightsBit)
+          && file_info.unixprivs.ua_permissions == UINT32_C(0x04000407));
     server.using_version = NULL;
     server.time_offset = 0;
     {

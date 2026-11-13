@@ -692,6 +692,8 @@ int ll_readdir(struct afp_volume * volume, const char *path,
     if (volume->extra_flags & VOLUME_EXTRA_FLAGS_VOL_SUPPORTS_UNIX) {
         dirbitmap |= kFPUnixPrivsBit;
         filebitmap |= kFPUnixPrivsBit;
+    } else {
+        dirbitmap |= kFPAccessRightsBit;
     }
 
     if (volume->attributes & kSupportsUTF8Names) {
