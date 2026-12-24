@@ -2412,14 +2412,22 @@ int ml_statfs(struct afp_volume * vol, const char *path _U_,
         return -EIO;
     }
 
-    if (vol->stat.f_bsize == 0) {
-        vol->stat.f_bsize = 4096;
+    if (vol->block_size == 0) {
+        vol->block_size = 4096;
     }
 
-    stat->f_blocks = vol->stat.f_blocks / vol->stat.f_bsize;
-    stat->f_bfree = vol->stat.f_bfree / vol->stat.f_bsize;
-    stat->f_bsize = vol->stat.f_bsize;
-    stat->f_frsize = vol->stat.f_bsize;
+    /* Handle potentially 32-bit block counts without wrapping */
+    uint64_t frsize = vol->block_size;
+    fsblkcnt_t max_blocks = (fsblkcnt_t)-1;
+
+    while (vol->bytes_total / frsize > (uint64_t) max_blocks) {
+        frsize *= 2;
+    }
+
+    stat->f_blocks = (fsblkcnt_t)(vol->bytes_total / frsize);
+    stat->f_bfree = (fsblkcnt_t)(vol->bytes_free / frsize);
+    stat->f_bsize = vol->block_size;
+    stat->f_frsize = (unsigned long) frsize;
     stat->f_bavail = stat->f_bfree;
     stat->f_files = 0;
     stat->f_ffree = 0;

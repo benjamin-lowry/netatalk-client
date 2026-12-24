@@ -74,13 +74,13 @@ static int parse_volbitmap_reply(struct afp_server *server _U_,
 
     if (bitmap & kFPVolBytesFreeBit) {
         unsigned int *size = (void *) p;
-        tmpvol->stat.f_bfree = ntohl(*size);
+        tmpvol->bytes_free = ntohl(*size);
         p += 4;
     }
 
     if (bitmap & kFPVolBytesTotalBit) {
         unsigned int *size = (void *) p;
-        tmpvol->stat.f_blocks = ntohl(*size);
+        tmpvol->bytes_total = ntohl(*size);
         p += 4;
     }
 
@@ -93,19 +93,19 @@ static int parse_volbitmap_reply(struct afp_server *server _U_,
 
     if (bitmap & kFPVolExtBytesFreeBit) {
         uint64_t *size = (void *) p;
-        tmpvol->stat.f_bfree = ntoh64(*size);
+        tmpvol->bytes_free = ntoh64(*size);
         p += 8;
     }
 
     if (bitmap & kFPVolExtBytesTotalBit) {
         uint64_t *size = (void *) p;
-        tmpvol->stat.f_blocks = ntoh64(*size);
+        tmpvol->bytes_total = ntoh64(*size);
         p += 8;
     }
 
     if (bitmap & kFPVolBlockSizeBit) {
         unsigned int *size = (void *) p;
-        tmpvol->stat.f_bsize = ntohl(*size);
+        tmpvol->block_size = ntohl(*size);
         p += 4;
     }
 

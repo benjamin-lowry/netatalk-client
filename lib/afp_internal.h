@@ -145,7 +145,11 @@ struct afp_volume {
     time_t creation_date;
     time_t modification_date;
     time_t backup_date;
-    struct statvfs stat;
+    /* From FPGetVolParms, in bytes. Used in place of struct statvfs since that
+     * structure has 32-bit block counts on macOS. */
+    uint64_t bytes_free;
+    uint64_t bytes_total;
+    uint32_t block_size;
     unsigned char mounted;
     unsigned char attached;
     char mountpoint[AFP_MOUNTPOINT_LEN];
