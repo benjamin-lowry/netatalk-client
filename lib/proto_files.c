@@ -290,6 +290,8 @@ int afp_copyfile(struct afp_volume * volume,
 
 /* A read's wait allows for a link this slow. */
 #define AFP_READ_BYTES_PER_SECOND (32U * 1024U)
+/* A write's wait allows for a link this slow. */
+#define AFP_WRITE_BYTES_PER_SECOND AFP_READ_BYTES_PER_SECOND
 
 /*!
  * @brief Read from an open fork with FPRead, the AFP 2 read
@@ -615,7 +617,9 @@ int afp_write(struct afp_volume * volume, unsigned short forkid,
     request_packet->forkid = htons(forkid);
     request_packet->offset = htonl(offset);
     request_packet->reqcount = htonl(reqcount);
-    ret = afpc_dsi_send(server, (char *) request_packet, len, DSI_DEFAULT_TIMEOUT,
+    ret = afpc_dsi_send(server, (char *) request_packet, len,
+                        afpc_dsi_transfer_wait(server, reqcount,
+                                               AFP_WRITE_BYTES_PER_SECOND),
                         afpWrite, (void *) written);
     free(msg);
     return ret;
@@ -683,7 +687,9 @@ int afp_writeext(struct afp_volume * volume, unsigned short forkid,
     request_packet->forkid = htons(forkid);
     request_packet->offset = hton64(offset);
     request_packet->reqcount = hton64(reqcount);
-    ret = afpc_dsi_send(server, (char *) request_packet, len, DSI_DEFAULT_TIMEOUT,
+    ret = afpc_dsi_send(server, (char *) request_packet, len,
+                        afpc_dsi_transfer_wait(server, reqcount,
+                                               AFP_WRITE_BYTES_PER_SECOND),
                         afpWriteExt, (void *) written);
     free(msg);
     return ret;
