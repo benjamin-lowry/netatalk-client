@@ -32,6 +32,33 @@
 #include "uams.h"
 #include "utils.h"
 
+#ifdef HAVE_LIBGCRYPT
+/*!
+ * @brief Set a DES key, allowing keys libgcrypt would otherwise reject as weak.
+ *
+ * Works like gcry_cipher_setkey, but allows for an all-zero DES key to be
+ * used, which is required for AFP 2.x servers that accept an empty password.
+ *
+ * @param[in,out] ctx     DES context
+ * @param[in]     key     the key
+ * @param[in]     keylen  bytes of key
+ * @returns 0 on success, or the error returned by libgcrypt
+ */
+static gcry_error_t randnum_setkey(gcry_cipher_hd_t ctx, const void *key,
+                                   size_t keylen)
+{
+    gcry_error_t err = gcry_cipher_ctl(ctx, GCRYCTL_SET_ALLOW_WEAK_KEY,
+                                       NULL, 1);
+
+    if (gcry_err_code(err) != GPG_ERR_NO_ERROR) {
+        return err;
+    }
+
+    err = gcry_cipher_setkey(ctx, key, keylen);
+    return gcry_err_code(err) == GPG_ERR_WEAK_KEY ? 0 : err;
+}
+#endif /* HAVE_LIBGCRYPT */
+
 /*
  *   Request block when changing the password for Randnum Exchange
  *   (also used by 2-Way Randnum Exchange -- the key rotation used
@@ -138,7 +165,7 @@ int randnum_passwd(struct afp_server *server,
         goto randnum_pw_fail;
     }
 
-    ctxerror = gcry_cipher_setkey(ctx, new_buf, 8);
+    ctxerror = randnum_setkey(ctx, new_buf, 8);
 
     if (gcry_err_code(ctxerror) != GPG_ERR_NO_ERROR) {
         gcry_cipher_close(ctx);
@@ -162,7 +189,7 @@ int randnum_passwd(struct afp_server *server,
         goto randnum_pw_fail;
     }
 
-    ctxerror = gcry_cipher_setkey(ctx, old_buf, 8);
+    ctxerror = randnum_setkey(ctx, old_buf, 8);
 
     if (gcry_err_code(ctxerror) != GPG_ERR_NO_ERROR) {
         gcry_cipher_close(ctx);
@@ -291,7 +318,7 @@ int randnum_login(struct afp_server *server, char *username,
     /* Set the provided password (now in key_buffer) as the encryption
      * key in our established context, for subsequent use to encrypt
      * the random number that the server sends us. */
-    ctxerror = gcry_cipher_setkey(ctx, key_buffer, sizeof(key_buffer));
+    ctxerror = randnum_setkey(ctx, key_buffer, sizeof(key_buffer));
 
     if (gcry_err_code(ctxerror) != GPG_ERR_NO_ERROR) {
         log_for_client(NULL, AFPFSD, LOG_ERR,
@@ -467,7 +494,7 @@ int randnum2_login(struct afp_server *server, char *username,
     /* Set the provided password (now in key_buffer) as the encryption
      * key in our established context, for subsequent use to encrypt
      * the random number that the server sends us. */
-    ctxerror = gcry_cipher_setkey(ctx, key_buffer, 8);
+    ctxerror = randnum_setkey(ctx, key_buffer, 8);
 
     if (gcry_err_code(ctxerror) != GPG_ERR_NO_ERROR) {
         log_for_client(NULL, AFPFSD, LOG_ERR,
